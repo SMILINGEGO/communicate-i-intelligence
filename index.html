@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="description" content="Communicate! (I-Intelligence) - Free, offline-first adaptive AAC web app for everyone." />
+  <link rel="manifest" href="manifest.json" />
+  <title>Communicate! (I-Intelligence)</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --surface: #111111;
+      --surface-elevated: #1c1c1c;
+      --accent: #FFD600;
+      --accent-dark: #b39500;
+      --text: #FFFFFF;
+      --text-muted: #CCCCCC;
+      --danger: #FF3B30;
+      --success: #34C759;
+      --border: #333333;
+      --tile-min-h: 108px;
+      --font-scale: 1;
+    }
+
+    body.fatigue-mode {
+      --tile-min-h: 136px;
+      --font-scale: 1.18;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-bottom: 2px solid var(--border);
+      background: #080808;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-badge {
+      background: var(--accent);
+      color: #000;
+      font-weight: 900;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 0.9rem;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.1rem;
+      letter-spacing: 0.3px;
+    }
+
+    .top-controls {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 10px;
+      font-weight: 800;
+      transition: transform 0.08s ease, background-color 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    .pill-btn {
+      background: var(--surface-elevated);
+      color: var(--text);
+      border: 2px solid var(--border);
+      padding: 8px 12px;
+      font-size: 0.85rem;
+    }
+
+    .pill-btn.active {
+      background: var(--accent);
+      color: #000;
+      border-color: var(--accent);
+    }
+
+    /* Speech Output Bar */
+    .speech-bar {
+      margin: 10px 12px 6px;
+      padding: 12px 14px;
+      background: var(--surface);
+      border: 3px solid var(--accent);
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .speech-text-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    #outputText {
+      font-size: calc(1.35rem * var(--font-scale));
+      font-weight: 800;
+      color: var(--accent);
+      min-height: 1.6em;
+      word-break: break-word;
+      flex: 1;
+    }
+
+    .smart-tag {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      background: #222;
+      color: var(--accent);
+      padding: 3px 7px;
+      border-radius: 6px;
+      border: 1px solid var(--accent-dark);
+      align-self: flex-start;
+    }
+
+    .speech-actions {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 8px;
+    }
+
+    .speak-btn {
+      background: var(--accent);
+      color: #000;
+      padding: 12px;
+      font-size: 1.05rem;
+      text-transform: uppercase;
+    }
+
+    .clear-btn {
+      background: #262626;
+      color: var(--text);
+      border: 2px solid #444;
+      padding: 12px;
+      font-size: 0.95rem;
+    }
+
+    /* Mode Switcher */
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding: 6px 12px;
+    }
+
+    .mode-tab {
+      background: var(--surface);
+      color: var(--text-muted);
+      border: 2px solid var(--border);
+      padding: 10px 6px;
+      font-size: 0.85rem;
+      text-align: center;
+    }
+
+    .mode-tab.active {
+      background: var(--text);
+      color: #000;
+      border-color: var(--text);
+    }
+
+    main {
+      flex: 1;
+      padding: 6px 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .panel {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+
+    .panel.active {
+      display: flex;
+    }
+
+    /* Context Chips */
+    .chips-row {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    .chip {
+      background: var(--surface-elevated);
+      color: var(--text);
+      border: 2px solid #444;
+      padding: 10px 14px;
+      font-size: calc(0.95rem * var(--font-scale));
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .chip:active, .chip.selected {
+      background: var(--accent);
+      color: #000;
+      border-color: var(--accent);
+    }
+
+    /* Core 6 Grid */
+    .core-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      flex: 1;
+    }
+
+    .tile {
+      background: var(--surface);
+      color: var(--text);
+      border: 3px solid var(--accent);
+      border-radius: 16px;
+      min-height: var(--tile-min-h);
+      padding: 14px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: calc(1.2rem * var(--font-scale));
+      font-weight: 900;
+      letter-spacing: 0.5px;
+    }
+
+    .tile.tile-yes {
+      border-color: var(--success);
+    }
+
+    .tile.tile-no, .tile.tile-help {
+      border-color: var(--danger);
+    }
+
+    .tile.scan-highlight {
+      background: var(--accent) !important;
+      color: #000000 !important;
+      box-shadow: 0 0 0 5px #FFFFFF;
+      transform: scale(1.02);
+    }
+
+    /* Camera & Auto-Scan Controls */
+    .cam-card {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .cam-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    video#camPreview {
+      width: 110px;
+      height: 82px;
+      background: #000;
+      border: 2px solid var(--accent);
+      border-radius: 10px;
+      object-fit: cover;
+      transform: scaleX(-1);
+    }
+
+    .meter-wrap {
+      flex: 1;
+      min-width: 160px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .meter-bar {
+      width: 100%;
+      height: 16px;
+      background: #222;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid #444;
+      position: relative;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.06s linear;
+    }
+
+    .switch-trigger-btn {
+      width: 100%;
+      padding: 18px;
+      background: var(--accent);
+      color: #000;
+      font-size: 1.15rem;
+      border-radius: 14px;
+      text-transform: uppercase;
+    }
+
+    /* Forgiving Scribble / Bluetooth Pad */
+    .pad-predictions {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .pred-btn {
+      background: var(--surface-elevated);
+      color: var(--accent);
+      border: 2px solid var(--accent-dark);
+      padding: 10px 4px;
+      font-size: 0.9rem;
+    }
+
+    canvas#scribbleCanvas {
+      width: 100%;
+      height: 270px;
+      background: #0a0a0a;
+      border: 3px solid var(--accent);
+      border-radius: 16px;
+      touch-action: none;
+    }
+
+    .pad-hint {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    /* Calibration Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.92);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: var(--surface);
+      border: 3px solid var(--accent);
+      border-radius: 18px;
+      padding: 20px;
+      max-width: 440px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      text-align: center;
+    }
+
+    .modal-card h2 {
+      margin: 0;
+      color: var(--accent);
+    }
+
+    footer {
+      text-align: center;
+      padding: 10px;
+      font-size: 0.75rem;
+      color: #888;
+      border-top: 1px solid #1f1f1f;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="brand-badge">I-INT</span>
+      <h1>Communicate!</h1>
+    </div>
+    <div class="top-controls">
+      <button id="fatigueToggle" class="pill-btn" aria-pressed="false">Fatigue Assist: OFF</button>
+    </div>
+  </header>
+
+  <section class="speech-bar" aria-live="polite">
+    <div class="speech-text-row">
+      <div id="outputText">Tap or scan a tile to speak...</div>
+    </div>
+    <div class="smart-tag" id="smartTag">I-Intelligence Sentence Engine Ready</div>
+    <div class="speech-actions">
+      <button id="speakNowBtn" class="speak-btn">Speak Aloud</button>
+      <button id="clearBtn" class="clear-btn">Clear</button>
+    </div>
+  </section>
+
+  <nav class="mode-tabs" role="tablist">
+    <button class="mode-tab active" data-mode="grid" role="tab" aria-selected="true">1. Touch / Grid</button>
+    <button class="mode-tab" data-mode="scan" role="tab" aria-selected="false">2. Camera / Scan</button>
+    <button class="mode-tab" data-mode="pad" role="tab" aria-selected="false">3. Bluetooth / Pad</button>
+  </nav>
+
+  <main>
+    <!-- MODE 1: TOUCH / GRID -->
+    <section id="panel-grid" class="panel active">
+      <div class="chips-row" aria-label="Context Modifiers">
+        <button class="chip" data-mod="Cold">Cold</button>
+        <button class="chip" data-mod="Hot">Hot</button>
+        <button class="chip" data-mod="Head">Head / Pain</button>
+        <button class="chip" data-mod="Bathroom">Bathroom</button>
+        <button class="chip" data-mod="Please">Please</button>
+        <button class="chip" data-mod="Thank You">Thank You</button>
+        <button class="chip" data-mod="More">More</button>
+        <button class="chip" data-mod="Family">Call Family</button>
+      </div>
+
+      <div class="core-grid" id="coreGrid">
+        <button class="tile tile-yes" data-core="YES">YES</button>
+        <button class="tile tile-no" data-core="NO">NO</button>
+        <button class="tile tile-help" data-core="HELP">HELP / PAIN</button>
+        <button class="tile" data-core="WATER">WATER / THIRSTY</button>
+        <button class="tile" data-core="POSITION">ADJUST POSITION</button>
+        <button class="tile" data-core="TIRED">TIRED / REST</button>
+      </div>
+    </section>
+
+    <!-- MODE 2: CAMERA & AUTO-SCAN -->
+    <section id="panel-scan" class="panel">
+      <div class="cam-card">
+        <div class="cam-row">
+          <video id="camPreview" autoplay playsinline muted></video>
+          <div class="meter-wrap">
+            <div style="display:flex; justify-content:space-between; font-size:0.82rem;">
+              <span>Movement Signal</span>
+              <span id="motionVal">0%</span>
+            </div>
+            <div class="meter-bar">
+              <div id="meterFill" class="meter-fill"></div>
+            </div>
+            <label style="font-size:0.8rem; display:flex; align-items:center; gap:6px;">
+              Trigger Threshold:
+              <input id="thresholdSlider" type="range" min="4" max="60" value="18" style="flex:1;" />
+            </label>
+          </div>
+        </div>
+
+        <div class="cam-row">
+          <button id="startCamBtn" class="pill-btn">Start Front Camera</button>
+          <button id="calibrateBtn" class="pill-btn">30s Calibration</button>
+          <button id="scanToggleBtn" class="pill-btn active">Auto-Scan: ON</button>
+          <select id="scanSpeedSelect" class="pill-btn" aria-label="Scan Speed">
+            <option value="2500">2.5s (Relaxed)</option>
+            <option value="1600" selected>1.6s (Standard)</option>
+            <option value="1000">1.0s (Fast)</option>
+          </select>
+        </div>
+      </div>
+
+      <button id="switchTriggerBtn" class="switch-trigger-btn">
+        Select Highlighted Tile (Or Blink / Move / Spacebar)
+      </button>
+
+      <div class="core-grid" id="scanGridMirror"></div>
+    </section>
+
+    <!-- MODE 3: FORGIVING PAD / BLUETOOTH -->
+    <section id="panel-pad" class="panel">
+      <div class="pad-predictions">
+        <button class="pred-btn" data-phrase="Yes, please.">Yes</button>
+        <button class="pred-btn" data-phrase="No, thank you.">No</button>
+        <button class="pred-btn" data-phrase="Could I please have some water?">Water</button>
+        <button class="pred-btn" data-phrase="I need help right now, please.">Help</button>
+      </div>
+      <canvas id="scribbleCanvas"></canvas>
+      <div class="pad-hint">
+        Works with shaky fingers, styluses, or Bluetooth trackpads/drawing tablets.<br />
+        <strong>Swipe Right = YES</strong> &bull; <strong>Swipe Left = NO</strong> &bull; <strong>Tap = Speak</strong>
+      </div>
+    </section>
+  </main>
+
+  <!-- 30-SECOND CALIBRATION WIZARD MODAL -->
+  <div id="calModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h2 id="calTitle">30-Second Micro-Movement Setup</h2>
+      <p id="calDesc">Step 1 (5s): Hold your comfortable resting posture so the camera learns your baseline.</p>
+      <div id="calTimer" style="font-size:2rem; font-weight:900; color:#FFF;">5s</div>
+      <div style="display:flex; gap:10px; justify-content:center;">
+        <button id="calActionBtn" class="speak-btn" style="padding:10px 18px;">Begin Step</button>
+        <button id="calCloseBtn" class="clear-btn" style="padding:10px 18px;">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    Communicate! (I-Intelligence) &mdash; Free &amp; Open Source AAC (GPL-3.0-or-later) &mdash; 100% Offline Ready
+  </footer>
+
+  <canvas id="procCanvas" width="64" height="48" style="display:none;"></canvas>
+
+  <script>
+    // Register offline Service Worker
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+
+    const outputText = document.getElementById("outputText");
+    const smartTag = document.getElementById("smartTag");
+    let selectedCore = null;
+    let selectedMod = null;
+    let currentSentence = "";
+
+    const sentenceMap = {
+      "YES": "Yes.",
+      "YES+Please": "Yes, please.",
+      "YES+Thank You": "Yes, thank you very much.",
+      "NO": "No.",
+      "NO+Thank You": "No, thank you.",
+      "HELP": "I need help, please.",
+      "HELP+Head": "I am having pain in my head and need help.",
+      "HELP+Bathroom": "I need help getting to the bathroom, please.",
+      "HELP+Family": "Could you please contact my family?",
+      "WATER": "Could I please have some water?",
+      "WATER+Cold": "Could I please have a glass of cold water?",
+      "WATER+Hot": "Could I please have a warm drink, please?",
+      "WATER+More": "Could I please have a little more water?",
+      "POSITION": "Could you please help me adjust my position?",
+      "POSITION+Head": "Could you please adjust my pillow or head support?",
+      "TIRED": "I am feeling tired and would like to rest now.",
+      "TIRED+Cold": "I am feeling cold and tired—could I have a blanket?"
+    };
+
+    function expandIntent(core, mod) {
+      if (core && mod && sentenceMap[`${core}+${mod}`]) {
+        smartTag.textContent = `I-Intelligence Expanded: ${core} + ${mod}`;
+        return sentenceMap[`${core}+${mod}`];
+      }
+      if (core && sentenceMap[core]) {
+        const base = sentenceMap[core];
+        if (mod) {
+          smartTag.textContent = `I-Intelligence Combined: ${core} + ${mod}`;
+          return `${base.replace(/\.$/, "")} (${mod}).`;
+        }
+        smartTag.textContent = `I-Intelligence Natural Phrase`;
+        return base;
+      }
+      if (mod) {
+        smartTag.textContent = `Modifier Selected: ${mod}`;
+        return mod;
+      }
+      return "";
+    }
+
+    function speak(text) {
+      if (!text) return;
+      currentSentence = text;
+      outputText.textContent = text;
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.rate = 0.96;
+        utter.pitch = 1.0;
+        window.speechSynthesis.speak(utter);
+      }
+    }
+
+    document.getElementById("speakNowBtn").addEventListener("click", () => speak(currentSentence || outputText.textContent));
+    document.getElementById("clearBtn").addEventListener("click", () => {
+      selectedCore = null;
+      selectedMod = null;
+      currentSentence = "";
+      outputText.textContent = "Tap or scan a tile to speak...";
+      smartTag.textContent = "I-Intelligence Sentence Engine Ready";
+      document.querySelectorAll(".chip").forEach(c => c.classList.remove("selected"));
+    });
+
+    // Core grid tiles
+    document.querySelectorAll("#coreGrid .tile").forEach(btn => {
+      btn.addEventListener("click", () => {
+        selectedCore = btn.dataset.core;
+        const phrase = expandIntent(selectedCore, selectedMod);
+        speak(phrase);
+      });
+    });
+
+    // Context modifier chips
+    document.querySelectorAll(".chip").forEach(chip => {
+      chip.addEventListener("click", () => {
+        const mod = chip.dataset.mod;
+        if (selectedMod === mod) {
+          selectedMod = null;
+          chip.classList.remove("selected");
+        } else {
+          selectedMod = mod;
+          document.querySelectorAll(".chip").forEach(c => c.classList.remove("selected"));
+          chip.classList.add("selected");
+        }
+        const phrase = expandIntent(selectedCore, selectedMod);
+        if (phrase) speak(phrase);
+      });
+    });
+
+    // Fatigue assist
+    const fatigueToggle = document.getElementById("fatigueToggle");
+    const thresholdSlider = document.getElementById("thresholdSlider");
+    fatigueToggle.addEventListener("click", () => {
+      const active = document.body.classList.toggle("fatigue-mode");
+      fatigueToggle.classList.toggle("active", active);
+      fatigueToggle.setAttribute("aria-pressed", String(active));
+      fatigueToggle.textContent = active ? "Fatigue Assist: ON" : "Fatigue Assist: OFF";
+      if (active) {
+        thresholdSlider.value = Math.max(6, Number(thresholdSlider.value) - 6);
+        document.getElementById("scanSpeedSelect").value = "2500";
+        restartScanner();
+      }
+    });
+
+    // Mode tabs
+    const modeTabs = document.querySelectorAll(".mode-tab");
+    const panels = {
+      grid: document.getElementById("panel-grid"),
+      scan: document.getElementById("panel-scan"),
+      pad: document.getElementById("panel-pad")
+    };
+
+    modeTabs.forEach(tab => {
+      tab.addEventListener("click", () => {
+        const mode = tab.dataset.mode;
+        modeTabs.forEach(t => {
+          t.classList.toggle("active", t === tab);
+          t.setAttribute("aria-selected", String(t === tab));
+        });
+        Object.entries(panels).forEach(([k, p]) => p.classList.toggle("active", k === mode));
+        if (mode === "pad") resizePad();
+      });
+    });
+
+    // Mirror tiles into Auto-Scan Grid
+    const scanGridMirror = document.getElementById("scanGridMirror");
+    const coreTilesData = [
+      { core: "YES", label: "YES", cls: "tile tile-yes" },
+      { core: "NO", label: "NO", cls: "tile tile-no" },
+      { core: "HELP", label: "HELP / PAIN", cls: "tile tile-help" },
+      { core: "WATER", label: "WATER / THIRSTY", cls: "tile" },
+      { core: "POSITION", label: "ADJUST POSITION", cls: "tile" },
+      { core: "TIRED", label: "TIRED / REST", cls: "tile" }
+    ];
+
+    coreTilesData.forEach(item => {
+      const b = document.createElement("button");
+      b.className = item.cls;
+      b.textContent = item.label;
+      b.dataset.core = item.core;
+      b.addEventListener("click", () => {
+        speak(expandIntent(item.core, selectedMod));
+      });
+      scanGridMirror.appendChild(b);
+    });
+
+    // Auto-scanner loop
+    let scanIndex = 0;
+    let scanTimer = null;
+    let autoScanEnabled = true;
+
+    function highlightScanTile() {
+      const tiles = Array.from(scanGridMirror.querySelectorAll(".tile"));
+      tiles.forEach((t, idx) => t.classList.toggle("scan-highlight", idx === scanIndex));
+    }
+
+    function advanceScan() {
+      const tiles = scanGridMirror.querySelectorAll(".tile");
+      scanIndex = (scanIndex + 1) % tiles.length;
+      highlightScanTile();
+    }
+
+    function restartScanner() {
+      if (scanTimer) clearInterval(scanTimer);
+      if (!autoScanEnabled) return;
+      highlightScanTile();
+      const ms = Number(document.getElementById("scanSpeedSelect").value);
+      scanTimer = setInterval(advanceScan, ms);
+    }
+
+    function triggerHighlightedTile() {
+      const tiles = Array.from(scanGridMirror.querySelectorAll(".tile"));
+      const current = tiles[scanIndex];
+      if (current) {
+        speak(expandIntent(current.dataset.core, selectedMod));
+      }
+    }
+
+    document.getElementById("scanToggleBtn").addEventListener("click", (e) => {
+      autoScanEnabled = !autoScanEnabled;
+      e.target.classList.toggle("active", autoScanEnabled);
+      e.target.textContent = autoScanEnabled ? "Auto-Scan: ON" : "Auto-Scan: OFF";
+      restartScanner();
+    });
+
+    document.getElementById("scanSpeedSelect").addEventListener("change", restartScanner);
+    document.getElementById("switchTriggerBtn").addEventListener("click", triggerHighlightedTile);
+    document.addEventListener("keydown", (e) => {
+      if (e.code === "Space" || e.code === "Enter") {
+        if (panels.scan.classList.contains("active")) {
+          e.preventDefault();
+          triggerHighlightedTile();
+        }
+      }
+    });
+
+    restartScanner();
+
+    // Front-camera micro-movement detector (on-device frame differencing)
+    const video = document.getElementById("camPreview");
+    const procCanvas = document.getElementById("procCanvas");
+    const procCtx = procCanvas.getContext("2d", { willReadFrequently: true });
+    const meterFill = document.getElementById("meterFill");
+    const motionVal = document.getElementById("motionVal");
+    let prevFrame = null;
+    let camRunning = false;
+    let lastTriggerAt = 0;
+    let latestMotionScore = 0;
+
+    document.getElementById("startCamBtn").addEventListener("click", async () => {
+      if (camRunning) return;
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "user", width: 160, height: 120 },
+          audio: false
+        });
+        video.srcObject = stream;
+        camRunning = true;
+        requestAnimationFrame(processCameraFrame);
+      } catch (err) {
+        alert("Camera access was blocked or unavailable. Make sure this page is served over HTTPS.");
+      }
+    });
+
+    function processCameraFrame() {
+      if (!camRunning) return;
+      if (video.readyState >= 2) {
+        procCtx.drawImage(video, 0, 0, 64, 48);
+        const frame = procCtx.getImageData(0, 0, 64, 48).data;
+        if (prevFrame) {
+          let diffSum = 0;
+          // Focus on central face/eyebrow/head region
+          for (let y = 8; y < 40; y++) {
+            for (let x = 16; x < 48; x++) {
+              const idx = (y * 64 + x) * 4;
+              diffSum += Math.abs(frame[idx + 1] - prevFrame[idx + 1]);
+            }
+          }
+          const score = Math.min(100, Math.round((diffSum / (32 * 32)) * 1.4));
+          latestMotionScore = score;
+          meterFill.style.width = `${score}%`;
+          motionVal.textContent = `${score}%`;
+
+          const threshold = Number(thresholdSlider.value);
+          const now = Date.now();
+          if (score >= threshold && now - lastTriggerAt > 1100 && panels.scan.classList.contains("active")) {
+            lastTriggerAt = now;
+            triggerHighlightedTile();
+          }
+        }
+        prevFrame = new Uint8ClampedArray(frame);
+      }
+      requestAnimationFrame(processCameraFrame);
+    }
+
+    // 30-Second Calibration Wizard
+    const calModal = document.getElementById("calModal");
+    const calTitle = document.getElementById("calTitle");
+    const calDesc = document.getElementById("calDesc");
+    const calTimer = document.getElementById("calTimer");
+    const calActionBtn = document.getElementById("calActionBtn");
+    let calStep = 0;
+    let baselineNoise = 4;
+    let peakSignal = 22;
+
+    const calSteps = [
+      {
+        title: "Step 1: Resting Baseline (5s)",
+        desc: "Relax comfortably in your normal position. Measuring natural stillness...",
+        secs: 5,
+        onTick: () => { baselineNoise = Math.max(baselineNoise, latestMotionScore); }
+      },
+      {
+        title: "Step 2: Action Capture (10s)",
+        desc: "Perform your easiest movement 3 times (eyebrow raise, slow blink, or slight head tilt).",
+        secs: 10,
+        onTick: () => { peakSignal = Math.max(peakSignal, latestMotionScore); }
+      },
+      {
+        title: "Step 3: False-Positive Guard (5s)",
+        desc: "Breathe and blink naturally so background movement is filtered out.",
+        secs: 5,
+        onTick: () => { baselineNoise = Math.max(baselineNoise, latestMotionScore); }
+      }
+    ];
+
+    document.getElementById("calibrateBtn").addEventListener("click", () => {
+      calStep = 0;
+      baselineNoise = 4;
+      peakSignal = 16;
+      calTitle.textContent = calSteps[0].title;
+      calDesc.textContent = calSteps[0].desc;
+      calTimer.textContent = `${calSteps[0].secs}s`;
+      calActionBtn.style.display = "inline-block";
+      calModal.classList.add("open");
+    });
+
+    document.getElementById("calCloseBtn").addEventListener("click", () => {
+      calModal.classList.remove("open");
+    });
+
+    calActionBtn.addEventListener("click", () => {
+      const stepObj = calSteps[calStep];
+      if (!stepObj) return;
+      calActionBtn.style.display = "none";
+      let remaining = stepObj.secs;
+      calTimer.textContent = `${remaining}s`;
+
+      const iv = setInterval(() => {
+        stepObj.onTick();
+        remaining -= 1;
+        calTimer.textContent = `${Math.max(0, remaining)}s`;
+        if (remaining <= 0) {
+          clearInterval(iv);
+          calStep += 1;
+          if (calStep < calSteps.length) {
+            const next = calSteps[calStep];
+            calTitle.textContent = next.title;
+            calDesc.textContent = next.desc;
+            calTimer.textContent = `${next.secs}s`;
+            calActionBtn.style.display = "inline-block";
+          } else {
+            const recommended = Math.max(6, Math.min(55, Math.round((baselineNoise + peakSignal) / 2)));
+            thresholdSlider.value = recommended;
+            calTitle.textContent = "Calibration Complete!";
+            calDesc.textContent = `Threshold tuned to ${recommended}% based on your movement range.`;
+            calTimer.textContent = "READY";
+            speak("Calibration complete. Ready.");
+          }
+        }
+      }, 1000);
+    });
+
+    // Mode 3: Forgiving Pad & Gesture Canvas
+    const scribbleCanvas = document.getElementById("scribbleCanvas");
+    const sCtx = scribbleCanvas.getContext("2d");
+    let drawing = false;
+    let startPt = null;
+    let endPt = null;
+
+    function resizePad() {
+      const rect = scribbleCanvas.getBoundingClientRect();
+      if (rect.width > 0) {
+        scribbleCanvas.width = rect.width;
+        scribbleCanvas.height = rect.height;
+      }
+    }
+
+    function getPt(e) {
+      const rect = scribbleCanvas.getBoundingClientRect();
+      const src = e.touches ? e.touches[0] : e;
+      return { x: src.clientX - rect.left, y: src.clientY - rect.top };
+    }
+
+    function startStroke(e) {
+      drawing = true;
+      startPt = getPt(e);
+      endPt = startPt;
+      sCtx.clearRect(0, 0, scribbleCanvas.width, scribbleCanvas.height);
+      sCtx.strokeStyle = "#FFD600";
+      sCtx.lineWidth = 8;
+      sCtx.lineCap = "round";
+      sCtx.beginPath();
+      sCtx.moveTo(startPt.x, startPt.y);
+    }
+
+    function moveStroke(e) {
+      if (!drawing) return;
+      e.preventDefault();
+      const pt = getPt(e);
+      // Smooth tremor jitter with midpoint interpolation
+      const midX = (endPt.x + pt.x) / 2;
+      const midY = (endPt.y + pt.y) / 2;
+      sCtx.quadraticCurveTo(endPt.x, endPt.y, midX, midY);
+      sCtx.stroke();
+      endPt = pt;
+    }
+
+    function endStroke() {
+      if (!drawing) return;
+      drawing = false;
+      const dx = endPt.x - startPt.x;
+      const dy = endPt.y - startPt.y;
+      if (Math.abs(dx) > 95 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        if (dx > 0) {
+          speak("Yes.");
+        } else {
+          speak("No.");
+        }
+      } else if (Math.hypot(dx, dy) < 18) {
+        speak(currentSentence || "Yes, please.");
+      }
+    }
+
+    scribbleCanvas.addEventListener("pointerdown", startStroke);
+    scribbleCanvas.addEventListener("pointermove", moveStroke);
+    window.addEventListener("pointerup", endStroke);
+
+    document.querySelectorAll(".pred-btn").forEach(btn => {
+      btn.addEventListener("click", () => speak(btn.dataset.phrase));
+    });
+  </script>
+</body>
+</html>
